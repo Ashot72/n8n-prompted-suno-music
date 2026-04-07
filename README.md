@@ -31,7 +31,7 @@ cp env.example .env
 npm install
 
 # Start the development server
-npm run dev
+npm start
 
 # The app will be available at http://localhost:5678
 ```
