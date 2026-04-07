@@ -1,0 +1,15 @@
+{
+  "name": "suno-kie-tracks-generator",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node -r dotenv/config ./node_modules/n8n/bin/n8n"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "n8n": "^2.14.2"
+  }
+}

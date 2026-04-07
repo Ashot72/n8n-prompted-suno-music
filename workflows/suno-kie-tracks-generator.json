@@ -1,0 +1,377 @@
+{
+  "name": "KIE — Generate music (2 tracks only)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const outputDir = String($env.MP3_OUTPUT_DIR || '').trim().replace(/\\\\/g, '/');\nif (!outputDir) throw new Error('Set MP3_OUTPUT_DIR in .env (absolute path). N8N_BLOCK_ENV_ACCESS_IN_NODE must be false.');\nreturn [{ json: {\"promptsTag\":\"redemption-road\",\"title\":\"Redemption Road\",\"prompt\":\"[Intro: Deep melodic rubbery bassline and steady shaker with echoey rimshot]\\n[Spoken: Smooth soulful voice]\\nYeah... greetings in the name of the Most High.\\nA través del valle, hallamos la luz. Levántate.\\n\\n[Verse 1: Relaxed sing-jay delivery]\\nSunrise in the morning, I see the shadows start to run\\nAnother day of living, beneath the golden island sun\\nThe concrete is burning, but my spirit is feeling cool\\nI’m walking with the wisdom, I’m nobody’s play-thing or fool\\nSiembro las semillas, en un suelo seco y cruel (Planting the seeds in a dry, cruel soil)\\nVeo niños jugando, bajo el cielo de clavel (I see children playing, under a carnation sky)\\nNo quiero riquezas, no quiero plata ni oro (I don't want riches, silver or gold)\\n¡Solo esta historia, que es mi gran tesoro! (Just this story, which is my great treasure!)\\n\\n[Chorus: Anthemic and soulful with 3-part vocal harmonies]\\nWe’re walking the road, carrying the hope of the elders\\nBuilding the home, being the spiritual shelters\\nIntentan dividirnos, perdernos en el ayer (They try to divide us, lose us in yesterday)\\nPero el amor es la brújula, al amanecer! (But love is the compass, at dawn!)\\n\\n[Verse 2: Melodic flow, building with spiritual intensity]\\nI hear the echoes calling, from the mountains to the sea\\nA song of liberation, for the soul that wants to be free\\nI’m washing off the dust, of a thousand weary miles\\nReplacing all the sorrow, with a million humble smiles\\nEl río sigue fluyendo, aunque el cielo esté gris (The river keeps flowing, even if the sky is grey)\\nCaigo de rodillas, para ser más feliz (I fall to my knees, to be happier/stronger)\\nNo quiero el poder, ni tampoco una corona (I don't want power, nor a crown)\\n¡Levanto mi espíritu, mientras el muro se desploma! (I lift my spirit, while the wall collapses!)\\n\\n[Instrumental Solo: Warm Hammond organ bubble and soulful brass section accents]\\n\\n[Bridge: Dub-style breakdown, heavy spring reverb]\\n(Smooth voice)\\nThey said the road was closed... and the gates were locked tight...\\n(Building soulfully)\\nPero hallamos las llaves... ¡en el ritmo del barrio! (But we found the keys... in the rhythm of the neighborhood!)\\n(Shouted)\\n¡GLORIA! ¡ROMPE LAS CADENAS!\\n\\n[Final Chorus: Maximum soul, layered harmonies, triumphant brass]\\nWe’re walking the road, carrying the hope of the elders\\nBuilding the home, being the spiritual shelters\\nIntentan dividirnos, perdernos en el ayer (They try to divide us, lose us in yesterday)\\nPero el amor es la brújula, al amanecer! (But love is the compass, at dawn!)\\n\\n[Outro: Fading sing-jay, warm melodic tone]\\nThe journey...\\nLa misericordia...\\nThe road goes on forever...\\n[End]\\n[Fade out with heavy delay]\",\"style\":\"72BPM Roots Reggae, One Drop beat, soulful vocals, rubbery bass, offbeat guitar, organ bubble, tape saturation, brass accents, spring reverb, vintage island production style.\",\"negativeTags\":\"90 BPM, Hip Hop, Rap, Aggressive, Nasal, Rapid-fire, 808, Trap, Dark Piano, Synthesizers, Auto-tune, Electronic Drums, Metal, Distorted guitars, High energy, Pop vocals.\",\"model\":\"V5\",\"vocalGender\":\"m\",\"styleWeight\":0.78,\"weirdnessConstraint\":0.33,\"audioWeight\":0.3,\"outputDir\":outputDir} }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "1 Prompt properties",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nconst title = j.title || 'Untitled';\nconst style = String(j.style || '');\nconst kieBody = {\n  prompt: String(j.prompt || ''),\n  customMode: true,\n  instrumental: false,\n  model: String(j.model || 'V5'),\n  callBackUrl: 'https://example.com',\n  style,\n  title,\n  negativeTags: String(j.negativeTags || ''),\n  vocalGender: String(j.vocalGender || 'm'),\n};\nif (typeof j.styleWeight === 'number') kieBody.styleWeight = j.styleWeight;\nif (typeof j.weirdnessConstraint === 'number') kieBody.weirdnessConstraint = j.weirdnessConstraint;\nif (typeof j.audioWeight === 'number') kieBody.audioWeight = j.audioWeight;\nconst outputDirRaw = typeof j.outputDir === 'string' ? j.outputDir.trim() : '';\nif (!outputDirRaw) throw new Error('Missing outputDir: set MP3_OUTPUT_DIR in .env or ensure 1 Prompt properties passes outputDir.');\nconst outputDir = outputDirRaw.replace(/\\\\/g, '/');\nconst titleSlug = title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'track';\nreturn [{ json: { kieBody, outputDir, titleSlug } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "2 Build KIE body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/generate",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.KIE_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.kieBody) }}",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "3 POST generate (kie.ai)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $input.first().json;\nconst taskId = r.data?.taskId;\nif (!taskId) throw new Error('No taskId from KIE. Check API key and body.');\nconst prev = $('2 Build KIE body').first().json;\nreturn [{ json: { taskId, outputDir: prev.outputDir, titleSlug: prev.titleSlug } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "4 Save task id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.kie.ai/api/v1/generate/record-info?taskId=' + $('4 Save task id').first().json.taskId }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.KIE_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "5 Poll status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const item = $input.first().json;\nconst d = item.data ?? item;\nconst response = d.response ?? {};\nconst status = String(d.status ?? response.status ?? '');\nconst rawTracks = response.sunoData ?? response.suno_data ?? response.data ?? d.tracks;\nconst tracks = Array.isArray(rawTracks) ? rawTracks : [];\nconst FAILED = new Set(['ERROR', 'CREATE_TASK_FAILED', 'GENERATE_AUDIO_FAILED', 'CALLBACK_EXCEPTION', 'SENSITIVE_WORD_ERROR']);\nif (FAILED.has(status)) throw new Error('KIE failed: ' + status);\nlet isCompleted =\n  status === 'COMPLETED' ||\n  status === 'SUCCESS' ||\n  status.toLowerCase() === 'complete' ||\n  status.toLowerCase() === 'success';\nif (!isCompleted && tracks.length) {\n  const hasUrl = tracks.some((t) => typeof t?.audioUrl === 'string' && t.audioUrl.length > 0);\n  const st = tracks.map((t) => String(t?.status ?? t?.Status ?? ''));\n  const anyOk = st.some((s) => ['SUCCESS', 'COMPLETED'].includes(s) || s.toLowerCase() === 'complete' || s.toLowerCase() === 'success');\n  if (hasUrl && anyOk) isCompleted = true;\n}\nconst prev = $('4 Save task id').first().json;\nreturn [{\n  json: {\n    isDone: isCompleted,\n    isDoneStr: isCompleted ? 'true' : 'false',\n    tracks,\n    taskId: prev.taskId,\n    outputDir: prev.outputDir,\n    titleSlug: prev.titleSlug,\n  },\n}];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "6 Done?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "combineOperation": "all",
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.isDoneStr }}",
+              "operation": "equal",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "7 If finished",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 8,
+        "unit": "seconds"
+      },
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "name": "8 Wait 8s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const base = String($json.outputDir || '').replace(/\\\\/g, '/');\nconst slug = $json.titleSlug || 'track';\nconst tracks = $json.tracks || [];\nconst out = [];\nlet n = 0;\nfor (const t of tracks) {\n  if (t && t.audioUrl && out.length < 2) {\n    n += 1;\n    out.push({ json: { url: t.audioUrl, fullPath: `${base}/${slug}-track-${n}.mp3` } });\n  }\n}\nif (!out.length) throw new Error('No audioUrl on tracks yet');\nreturn out;"
+      },
+      "id": "a1000000-0000-4000-8000-000000000010",
+      "name": "9 Build 2 download items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "authentication": "none",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": []
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000011",
+      "name": "10 Download MP3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.fullPath }}",
+        "dataPropertyName": "data"
+      },
+      "id": "a1000000-0000-4000-8000-000000000012",
+      "name": "11 Save MP3 to disk",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        180
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "1 Prompt properties",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 Build KIE body": {
+      "main": [
+        [
+          {
+            "node": "3 POST generate (kie.ai)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3 POST generate (kie.ai)": {
+      "main": [
+        [
+          {
+            "node": "4 Save task id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4 Save task id": {
+      "main": [
+        [
+          {
+            "node": "5 Poll status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 Poll status": {
+      "main": [
+        [
+          {
+            "node": "6 Done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 Done?": {
+      "main": [
+        [
+          {
+            "node": "7 If finished",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7 If finished": {
+      "main": [
+        [
+          {
+            "node": "9 Build 2 download items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "8 Wait 8s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8 Wait 8s": {
+      "main": [
+        [
+          {
+            "node": "5 Poll status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9 Build 2 download items": {
+      "main": [
+        [
+          {
+            "node": "10 Download MP3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 Download MP3": {
+      "main": [
+        [
+          {
+            "node": "11 Save MP3 to disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 Prompt properties": {
+      "main": [
+        [
+          {
+            "node": "2 Build KIE body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "prompts:redemption-road"
+    }
+  ]
+}
